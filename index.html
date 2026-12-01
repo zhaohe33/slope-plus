@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="把 Slopes 滑雪记录变成雪场热力图、难度分布和雪道排行。">
+  <meta name="theme-color" content="#f6f7f3">
+  <title>雪迹 Slope Plus · 滑雪总览</title>
+  <link rel="stylesheet" href="assets/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="assets/leaflet.js"></script>
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbol-library" aria-hidden="true">
+    <symbol id="i-logo" viewBox="0 0 24 24"><path d="m2 19 7-12 4.4 7.6L17 9l5 10H2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="m6.7 11 2.3 1.8 2.1-2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-mountain" viewBox="0 0 24 24"><path d="m2 19 6-10 4 6 3.7-8L22 19Z"/><path d="m13.5 12 2.3 2 1.9-2.3"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6" height="6" rx="1.2"/><rect x="14.5" y="3.5" width="6" height="6" rx="1.2"/><rect x="3.5" y="14.5" width="6" height="6" rx="1.2"/><rect x="14.5" y="14.5" width="6" height="6" rx="1.2"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M4 19a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4l2 2h9a2 2 0 0 1 2 2v1M4 19h14a2 2 0 0 0 2-1.5L22 11H6l-2 8Z"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11s-8-6-8-11a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.4"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M7.5 3.5v4M16.5 3.5v4M3.5 10h17m-13 4h2m3 0h2m3 0h1"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h9a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h9"/></symbol>
+    <symbol id="i-skis" viewBox="0 0 24 24"><path d="m6 3 10 13a3 3 0 0 1-4.8 3.6L3 8m11-5 7 9a3 3 0 0 1-2.6 4.8M3 8c-1.2-1.6-.3-3.2.6-3.8C4.5 3.5 5.4 4.2 6 5"/></symbol>
+    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M4 5h16M4 19h16m-8-13v10m-3-3 3 3 3-3"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/></symbol>
+    <symbol id="i-heat" viewBox="0 0 24 24"><path d="M12 22a7.5 7.5 0 0 0 7.5-7.5c0-3.9-3.3-6.2-3.9-9.5-1.4 1.7-1.2 3.7-2.4 4.9.1-3.2-2.8-4.6-3.8-7.9C8.9 5.7 4.5 9.5 4.5 14.5A7.5 7.5 0 0 0 12 22Z"/><path d="M12 22a3 3 0 0 0 2.6-4.5L12 14l-2.6 3.5A3 3 0 0 0 12 22Z"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm9 9-9 5-9-5m18 4-9 5-9-5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3.5m0 13V22M2 12h3.5m13 0H22"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M12 3v9h9a9 9 0 1 1-9-9Z"/><path d="M16 3.9A8.8 8.8 0 0 1 20.1 8H16V3.9Z"/></symbol>
+    <symbol id="i-ranking" viewBox="0 0 24 24"><path d="M8 19h8m-4-4v4M8 4h8v6a4 4 0 0 1-8 0V4Zm0 2H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4"/></symbol>
+    <symbol id="i-medal" viewBox="0 0 24 24"><path d="m7 3 3.5 6m6.5-6-3.5 6M7 3h10"/><circle cx="12" cy="15" r="6"/><path d="m12 12.2.9 1.8 2 .3-1.5 1.5.4 2-1.8-1-1.8 1 .4-2-1.5-1.5 2-.3z"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.9 8.1-2.3 5.5-5.5 2.3 2.3-5.5Z"/></symbol>
+    <symbol id="i-diamond" viewBox="0 0 24 24"><path d="m12 3 8 9-8 9-8-9 8-9Z"/><path d="m12 8 3.5 4-3.5 4-3.5-4Z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6V3Zm8 0v5h4M9 12h6m-6 4h6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-.9 6M20 4v6h-6"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#overview" aria-label="雪迹首页">
+        <span class="brand-sign"><svg><use href="#i-logo"/></svg></span>
+        <span>雪迹<span class="brand-latin">SLOPE<span>+</span></span></span>
+      </a>
+      <div class="topbar-end">
+        <a class="explore-link" href="#exploration"><svg class="icon"><use href="#i-medal"/></svg>探索与奖章</a>
+        <span class="top-status" id="source-badge"><span></span><span id="source-text">正在启动</span></span>
+        <button class="button primary" id="import-button"><svg class="icon"><use href="#i-folder"/></svg>导入 Slopes</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="overview" class="shell">
+    <section class="page-heading" aria-labelledby="page-title">
+      <div>
+        <h1 id="page-title">我的滑雪总览<span>.</span></h1>
+        <p id="page-description">查看各雪场的轨迹分布和常滑雪道。</p>
+      </div>
+      <div class="filters" aria-label="滑行筛选">
+        <label class="filter-resort"><svg class="icon"><use href="#i-pin"/></svg><span class="sr-only">选择雪场</span><select id="resort-select" disabled><option>载入雪场中</option></select><svg class="icon chevron"><use href="#i-chevron"/></svg></label>
+        <label class="filter-season"><svg class="icon"><use href="#i-calendar"/></svg><span class="sr-only">选择雪季</span><select id="season-select"><option value="all">全部雪季</option></select><svg class="icon chevron"><use href="#i-chevron"/></svg></label>
+      </div>
+    </section>
+
+    <section class="metrics" aria-label="滑行统计">
+      <div class="metric"><span class="metric-icon"><svg class="icon"><use href="#i-calendar"/></svg></span><div><p>滑雪天数</p><div class="metric-value"><strong id="stat-days">—</strong><span>天</span></div></div></div>
+      <div class="metric"><span class="metric-icon"><svg class="icon"><use href="#i-skis"/></svg></span><div><p>下滑次数</p><div class="metric-value"><strong id="stat-runs">—</strong><span>趟</span></div></div></div>
+      <div class="metric"><span class="metric-icon"><svg class="icon"><use href="#i-route"/></svg></span><div><p>滑行距离</p><div class="metric-value"><strong id="stat-distance">—</strong><span>公里</span></div></div></div>
+      <div class="metric"><span class="metric-icon"><svg class="icon"><use href="#i-drop"/></svg></span><div><p>累计落差</p><div class="metric-value"><strong id="stat-vertical">—</strong><span>米</span></div></div></div>
+    </section>
+
+    <div class="workspace">
+      <section class="card map-card" id="map-card" aria-labelledby="map-heading">
+        <div class="card-head map-head">
+          <div class="map-heading"><span class="section-icon"><svg class="icon"><use href="#i-map"/></svg></span><div><h2 id="map-heading">滑行热力图</h2><p id="map-location">正在载入雪场</p></div></div>
+          <div class="switch map-switch" role="group" aria-label="地图显示内容">
+            <button type="button" aria-pressed="true" data-map="heat"><svg class="icon"><use href="#i-heat"/></svg>热力图</button>
+            <button type="button" aria-pressed="false" data-map="trails"><svg class="icon"><use href="#i-layers"/></svg>雪道图</button>
+          </div>
+        </div>
+        <div class="map-frame" id="map-frame">
+          <div class="map" id="map" aria-label="可缩放的雪场地图"></div>
+          <div class="map-glass">
+            <div class="map-top-left"><span class="map-indicator" id="map-indicator"><span></span>滑行密度</span><button type="button" class="selected-trail" id="map-selection" hidden><span></span><svg class="icon"><use href="#i-x"/></svg></button></div>
+            <div class="map-controls" aria-label="地图工具">
+              <div><button id="zoom-in" title="放大地图" aria-label="放大地图"><svg class="icon"><use href="#i-plus"/></svg></button><button id="zoom-out" title="缩小地图" aria-label="缩小地图"><svg class="icon"><use href="#i-minus"/></svg></button></div>
+              <div><button id="fit-map" title="回到雪场全图" aria-label="回到雪场全图"><svg class="icon"><use href="#i-target"/></svg></button><button id="full-map" title="全屏地图" aria-label="全屏地图"><svg class="icon"><use href="#i-expand"/></svg></button></div>
+            </div>
+            <div class="map-legend" id="map-legend"><div><span>较少</span><span>频繁</span></div><div class="heat-ramp"></div></div>
+            <div class="map-message" id="map-message" role="status">正在绘制雪场地图…</div>
+          </div>
+        </div>
+        <div class="map-foot"><span id="map-foot-text">颜色越暖，同一区域经过的次数越多。</span><span class="map-data">数据来自 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://openskidata.org/" target="_blank" rel="noopener">OpenSkiData</a> · <a href="assets/map-data.txt" target="_blank" rel="noopener">地图署名</a></span></div>
+      </section>
+
+      <aside class="analysis" aria-label="雪道分析">
+        <section class="card difficulty-card" aria-labelledby="difficulty-heading">
+          <div class="card-head compact-head">
+            <div class="section-heading"><span class="section-icon"><svg class="icon"><use href="#i-chart"/></svg></span><div><h2 id="difficulty-heading">雪道难度</h2><p>按下滑距离统计</p></div></div>
+            <button type="button" class="icon-button info-trigger" id="method-button" aria-label="查看雪道分析方法" title="查看统计方法"><svg class="icon"><use href="#i-info"/></svg></button>
+          </div>
+          <div class="difficulty-body">
+            <div class="donut-wrap"><div class="donut" id="donut"><div><strong id="coverage">—</strong><span>地图匹配率</span></div></div></div>
+            <div class="grade-list" id="grade-list"></div>
+          </div>
+          <div class="difficulty-footer">
+            <label class="slope-option"><input type="checkbox" id="slope-estimate" aria-describedby="coverage-note" checked disabled>按坡度估算</label>
+            <p class="coverage-note" id="coverage-note" aria-live="polite">正在计算 GPS 与雪道的匹配结果。</p>
+          </div>
+        </section>
+
+        <section class="card ranking-card" aria-labelledby="ranking-heading">
+          <div class="card-head compact-head">
+            <div class="section-heading"><span class="section-icon"><svg class="icon"><use href="#i-ranking"/></svg></span><div><h2 id="ranking-heading">常滑雪道</h2><p>按经过次数排序</p></div></div>
+            <span class="rank-unit">下滑次数</span>
+          </div>
+          <ol id="rank-list" class="rank-list"></ol>
+          <div id="rank-empty" class="rank-empty">正在匹配雪道…</div>
+          <button type="button" id="more-trails" class="rank-more" hidden>显示全部雪道 <svg class="icon"><use href="#i-chevron"/></svg></button>
+        </section>
+      </aside>
+    </div>
+
+    <div class="exploration" id="exploration">
+      <section class="card explore-card" aria-labelledby="exploration-heading">
+        <div class="card-head explore-head">
+          <div class="section-heading"><span class="section-icon"><svg class="icon"><use href="#i-compass"/></svg></span><div><h2 id="exploration-heading">雪道探索进度</h2><p id="explore-scope">按雪场和雪季统计</p></div></div>
+          <div class="explore-total" id="explore-total" hidden><strong id="explore-percent"></strong><span id="explore-count"></span></div>
+        </div>
+        <div class="explore-grades" id="explore-grades"></div>
+        <p class="explore-empty" id="explore-empty">正在读取公开雪道目录…</p>
+      </section>
+      <section class="card badge-card" aria-labelledby="badge-heading">
+        <div class="card-head explore-head">
+          <div class="section-heading"><span class="section-icon medal-heading"><svg class="icon"><use href="#i-medal"/></svg></span><div><h2 id="badge-heading">滑雪奖章</h2><p>记录达到目标后自动解锁</p></div></div>
+          <span class="badge-count" id="badge-count"></span>
+        </div>
+        <ul class="badge-grid" id="badge-grid"></ul>
+      </section>
+    </div>
+
+    <footer class="footer"><span><svg class="icon"><use href="#i-lock"/></svg>滑雪档案在本机读取和分析</span><button id="records-button" class="link-button">查看数据来源</button></footer>
+  </main>
+
+  <dialog id="import-dialog" class="dialog">
+    <div class="dialog-head"><span class="dialog-icon"><svg class="icon"><use href="#i-folder"/></svg></span><button type="button" class="icon-button close-dialog" aria-label="关闭导入窗口"><svg class="icon"><use href="#i-x"/></svg></button></div>
+    <h2>导入滑雪记录</h2>
+    <p class="dialog-intro">一次读取整个文件夹和子文件夹。支持 .slopes、.gpx、.kmz、.kml、.geojson 和包含这些文件的 .zip。</p>
+    <div class="drop-zone" id="drop-zone"><svg class="icon"><use href="#i-folder"/></svg><strong>选择包含记录的文件夹</strong><span>也可以把文件夹或文件拖到这里</span><button id="choose-folder" type="button" class="button primary">选择文件夹</button></div>
+    <div class="import-actions"><button type="button" id="choose-files" class="link-button"><svg class="icon"><use href="#i-file"/></svg>选择文件</button><button type="button" id="refresh-local" hidden class="link-button"><svg class="icon"><use href="#i-refresh"/></svg>读取项目 Data 文件夹</button></div>
+    <input id="folder-input" type="file" webkitdirectory multiple hidden>
+    <input id="files-input" type="file" accept=".slopes,.gpx,.kmz,.kml,.geojson,.zip" multiple hidden>
+    <p id="import-feedback" class="import-feedback" role="status" aria-live="polite"></p>
+    <details id="import-details" hidden><summary>查看跳过的档案</summary><ul id="import-errors"></ul></details>
+    <p class="dialog-privacy"><svg class="icon"><use href="#i-lock"/></svg>档案仅保存在当前浏览器或本机。<a href="https://slopes.helpscoutdocs.com/article/13-can-i-export-my-data" target="_blank" rel="noopener">Slopes 导出说明</a></p>
+  </dialog>
+
+  <dialog id="method-dialog" class="dialog">
+    <div class="dialog-head"><span class="dialog-icon"><svg class="icon"><use href="#i-chart"/></svg></span><button type="button" class="icon-button close-dialog" aria-label="关闭统计方法"><svg class="icon"><use href="#i-x"/></svg></button></div>
+    <h2>雪道分析怎么算？</h2>
+    <div class="method-content">
+      <p><strong>热力图</strong>使用 Slopes 标记为下滑的 GPS 轨迹。同一小块区域经过越多次，颜色越暖。</p>
+      <p><strong>难度占比</strong>按下滑 GPS 距离计算。网站根据轨迹的位置和方向匹配公开雪道，无法可靠匹配或缺少难度标签的部分归入「未识别」。</p>
+      <p><strong>坡度估算</strong>默认开启。网站用 GPS 海拔计算沿滑行方向的坡度，再与当前雪场有难度标签的雪道对照。匹配分数接近时取较难的一档，参照不足时按预设坡度区间分档。浅色和「含估算」标记显示补齐的距离。</p>
+      <p><strong>缺少坡度</strong>优先用同一趟中地图匹配距离最多的难度，其次用这个雪场的记录。两者都缺少参照时按黑道估算。取消勾选可以查看地图匹配的原始占比。</p>
+      <p><strong>常滑雪道</strong>按每次下滑确实经过的雪道计数。同一趟里，一条道最多记一次。一趟可以经过多条道。</p>
+      <p><strong>探索进度</strong>按公开地图归属于该雪场、且有名称或编号的雪道统计。同一雪场内同名同难度的路段合并。一趟下滑达到匹配距离后，这条雪道就记为已滑。奖章跟随当前雪场和雪季。</p>
+      <p><strong>其他格式</strong>若轨迹没有标记下滑时段，网站用海拔变化和缆车位置估算。</p>
+      <p>雪道资料来自 <a href="https://openskidata.org/" target="_blank" rel="noopener">OpenSkiData</a> 和 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>。地形高程来自 <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen Terrain Tiles</a>。</p>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>
