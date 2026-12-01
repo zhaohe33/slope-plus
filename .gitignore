@@ -1,0 +1,9 @@
+.scratch/
+*.tar.gz
+dist/assets/raw-*
+dist/assets/dem-*
+
+/Data/
+*.slopes
+*.gpx
+*.kmz

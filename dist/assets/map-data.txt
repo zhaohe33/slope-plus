@@ -1,0 +1,16 @@
+Map data and attribution
+
+The ski area catalog and piste/lift extracts in this site come from OpenSkiData and OpenSkiMap.org.
+They include data © OpenStreetMap contributors, with ski area data from Skimap.org, place data from Who's On First, and elevation profile data © Mapterhorn.
+The included database extracts, adapted for this site, are available under the Open Database License 1.0 (ODbL).
+
+OpenSkiData: https://openskidata.org/
+OpenStreetMap copyright: https://www.openstreetmap.org/copyright
+ODbL 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+Skimap.org: https://skimap.org/
+Who's On First: https://www.whosonfirst.org/
+Mapterhorn: https://mapterhorn.com/
+
+Terrain backgrounds use Mapzen Terrain Tiles.
+Terrain source and attribution: https://registry.opendata.aws/terrain-tiles/
+Source credits: https://github.com/tilezen/joerd/blob/master/docs/attribution.md
