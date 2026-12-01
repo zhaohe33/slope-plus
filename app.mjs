@@ -1,4 +1,4 @@
-import { importActivities } from './import.mjs';
+import { importActivities } from './import.mjs?v=slopes-time-2';
 import { activitiesByResort, demoActivities, grades, loadCatalog, loadResortMap, summarize } from './analysis.mjs';
 import { achievementBadges } from './exploration.mjs';
 import { createAtlas } from './map.mjs';
