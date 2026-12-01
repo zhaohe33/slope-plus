@@ -33,10 +33,25 @@ function timestamp(value) {
   if (!value) return null;
   if (typeof value === 'number') return value > 1e12 ? value / 1000 : value;
   if (typeof value !== 'string') return null;
-  const old = value.match(/^(\d{4}-\d\d-\d\d)[ T](\d{1,2}):(\d\d):(\d\d)(?:\.(\d+))?\s*(AM|PM)\s*([+-]\d{2}):?(\d{2})$/i);
-  if (old) {
-    const hours = Number(old[2]) % 12 + (old[6].toUpperCase() === 'PM' ? 12 : 0);
-    value = `${old[1]}T${String(hours).padStart(2, '0')}:${old[3]}:${old[4]}.${old[5] || '0'}${old[7]}:${old[8]}`;
+  value = value.trim();
+  // Slopes uses either 12-hour or 24-hour timestamps, depending on the export locale.
+  const timed = value.match(/^(\d{4})-(\d\d)-(\d\d)(?:T|\s+)(\d{1,2}):(\d\d):(\d\d)(?:\.(\d+))?\s*(AM|PM)?\s*(?:Z|([+-])(\d\d):?(\d\d))$/i);
+  if (timed) {
+    const [, y, m, d, h, min, sec, fraction, meridiem, sign, zoneHours, zoneMinutes] = timed;
+    const year = Number(y), month = Number(m), day = Number(d), minutes = Number(min), seconds = Number(sec);
+    let hours = Number(h);
+    if (meridiem) {
+      if (hours < 1 || hours > 12) return null;
+      hours = hours % 12 + (meridiem.toUpperCase() === 'PM' ? 12 : 0);
+    }
+    if (month < 1 || month > 12 || day < 1 || day > 31 || hours > 23 || minutes > 59 || seconds > 59) return null;
+    if (Number(zoneHours) > 23 || Number(zoneMinutes) > 59) return null;
+    const utc = new Date(0);
+    utc.setUTCFullYear(year, month-1, day);
+    if (utc.getUTCDate() !== day) return null;
+    utc.setUTCHours(hours, minutes, seconds, 0);
+    const offset = sign ? (sign === '-' ? -1 : 1) * (Number(zoneHours)*60 + Number(zoneMinutes)) : 0;
+    return utc.getTime()/1000 - offset*60 + (fraction ? Number(`0.${fraction}`) : 0);
   }
   const parsed = Date.parse(value);
   return Number.isFinite(parsed) ? parsed / 1000 : null;
@@ -120,15 +135,25 @@ async function slopesActivity(entries, name) {
     return point(lat, lon, elevation, time);
   }).filter((p) => p && p[3] != null).sort((a, b) => a[3] - b[3]);
   const segments = [];
-  for (const action of activity.querySelectorAll('Action[type="Run"]')) {
+  const runs = elements(activity, 'Action').filter((action) => action.getAttribute('type')?.toLowerCase() === 'run');
+  let timedRuns = 0;
+  for (const action of runs) {
     const start = timestamp(action.getAttribute('start'));
     const end = timestamp(action.getAttribute('end'));
     if (start == null || end == null || end <= start) continue;
+    timedRuns++;
     const samples = points.slice(lowerBound(points, start - 0.55), lowerBound(points, end + 0.55));
     if (samples.length >= 2) segments.push({ points: samples, downhill: true });
   }
   const center = point(attr('centerLat'), attr('centerLong'))?.slice(0, 2);
   const start = timestamp(attr('start')) ?? points[0]?.[3] ?? null;
+  let issue;
+  if (!segments.length) {
+    if (points.length < 2) issue = '档案缺少足够的 GPS 采样';
+    else if (!runs.length) issue = '档案未标记下滑时段';
+    else if (!timedRuns) issue = '无法解析下滑时段的时间格式';
+    else issue = '下滑时段没有对应的 GPS 采样';
+  }
   return {
     id: attr('identifier') || `slopes:${name}:${start}`,
     name,
@@ -136,6 +161,7 @@ async function slopesActivity(entries, name) {
     center,
     date: localDate(start, number(attr('timeZoneOffset')) ?? 0),
     segments,
+    issue,
     official: { runs: number(attr('runCount')) ?? segments.length, distance: number(attr('distance')), vertical: number(attr('vertical')) },
   };
 }
@@ -248,7 +274,7 @@ export async function importActivities(files, progress) {
         const results = await parseFile(await file.arrayBuffer(), file.name);
         if (!results.length) errors.push({ name: file.name, message: '没有可用的滑行轨迹' });
         for (const activity of results) {
-          if (!activity.segments.length) errors.push({ name: file.name, message: '没有可用的下滑 GPS' });
+          if (!activity.segments.length) errors.push({ name: file.name, message: activity.issue || '没有可用的下滑 GPS' });
           const current = activities.get(activity.id);
           if (!current || current.activity.segments.length < activity.segments.length) activities.set(activity.id, { index, activity });
         }
